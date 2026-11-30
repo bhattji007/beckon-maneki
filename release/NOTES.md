@@ -1,0 +1,1 @@
+Fixes cards silently never appearing after the app had been running for a while (the overlay panel thought it was visible while macOS had it off screen). The panel is now re-shown on every layout and after wake, Space and display changes. Smoke test now verifies the panel is really on screen. Still unsigned — see the Gatekeeper note.
