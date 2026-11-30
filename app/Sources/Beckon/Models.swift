@@ -25,6 +25,9 @@ final class Session: Identifiable {
     var working = false
     var lastActivity = Date.distantPast
     var finishedAt: Date?
+    /// Claude is blocked on the user (permission, question, MCP input). Tracked even when no card is shown,
+    /// so the cat still waves when the card was silenced (terminal in front) or answered elsewhere later.
+    var waitingSince: Date?
     /// Cross-session messaging socket exported by the session (CLAUDE_CODE_MESSAGING_SOCKET) — lets Beckon send a follow-up any time.
     var messagingSocket: String? { env["CLAUDE_CODE_MESSAGING_SOCKET"] }
     var messagingToken: String? { env["CLAUDE_CODE_MESSAGING_TOKEN"] }
@@ -145,6 +148,9 @@ final class PendingItem: Identifiable, ObservableObject {
     var deadline: Date?                   // when Beckon will passthrough on its own
     @Published var answers: [Int: Set<Int>] = [:]    // question index -> selected option indexes
     @Published var currentQuestion = 0
+    @Published var otherText: [Int: String] = [:]    // question index -> typed "Other" answer
+    @Published var cursor = 0                         // keyboard-highlighted option; options.count = the Other field
+    @Published var editingOther = false               // keyboard asked to focus the Other field
     @Published var replyText = ""
     @Published var sent = false           // "Sent → …" state
     @Published var sendError: String?     // messaging transport failed (session gone?)

@@ -17,9 +17,16 @@ final class OverlayController {
     private var bag = Set<AnyCancellable>()
     static let panelWidth: CGFloat = 472   // 440 panel + 16 pt shadow margin each side
 
-    private init() {
+    private var resignObserver: NSObjectProtocol?
+
+    /// Builds (or rebuilds) the card panel. A rebuild is the only reliable cure when the window server has
+    /// pinned the panel to another Space: re-ordering it, even with .canJoinAllSpaces, leaves it there.
+    private func makePanel() {
+        if let old = panel { old.orderOut(nil); old.contentView = nil; old.close() }
+        if let o = resignObserver { NotificationCenter.default.removeObserver(o) }
         panel = OverlayPanel(contentRect: NSRect(x: 0, y: 0, width: Self.panelWidth, height: 200),
                              styleMask: [.nonactivatingPanel, .borderless, .fullSizeContentView], backing: .buffered, defer: false)
+        panel.isReleasedWhenClosed = false
         panel.isFloatingPanel = true
         panel.level = .statusBar
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
@@ -34,6 +41,14 @@ final class OverlayController {
         hosting = NSHostingView(rootView: ToastStackView(store: store))
         hosting.sizingOptions = [.intrinsicContentSize]
         panel.contentView = hosting
+        resignObserver = NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification, object: panel, queue: .main) { [weak self] _ in
+            guard let self else { return }
+            if self.store.focused { self.store.focused = false }
+        }
+    }
+
+    private init() {
+        makePanel()
 
         store.onItemsChanged = { [weak self] in self?.relayout() }
         store.objectWillChange.sink { [weak self] _ in DispatchQueue.main.async { self?.relayout() } }.store(in: &bag)
@@ -42,16 +57,27 @@ final class OverlayController {
             guard let self, self.panel.isKeyWindow else { return e }
             return self.handleKey(e) ? nil : e
         }
-        NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification, object: panel, queue: .main) { [weak self] _ in
-            guard let self else { return }
-            if self.store.focused { self.store.focused = false }
-        }
         // Wake / display-config changes can leave the panel ordered out while cards are pending; re-layout.
         for name in [NSWorkspace.didWakeNotification, NSWorkspace.activeSpaceDidChangeNotification] {
             NSWorkspace.shared.notificationCenter.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in self?.relayout() }
         }
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in self?.relayout() }
         Hotkey.shared.onPress = { [weak self] in self?.toggleFocus() }
+        Hotkey.shared.onGrabbedKey = { [weak self] code, chars in
+            guard let self, let e = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                     windowNumber: 0, context: nil, characters: chars, charactersIgnoringModifiers: chars, isARepeat: false, keyCode: code) else { return }
+            if !self.handleKey(e), code == 53 { self.unfocus() }
+            // Picking "Other" needs real typing: hand keys back and make the panel key on the user's click.
+            if let top = self.store.items.first, top.editingOther { Hotkey.shared.releaseCardKeys() }
+            self.syncHotkey()
+        }
+        // Clicking into another app ends the keyboard session so grabbed keys never outlive it.
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] n in
+            guard let self, Hotkey.shared.isGrabbing,
+                  let app = n.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
+                  app.processIdentifier != ProcessInfo.processInfo.processIdentifier else { return }
+            self.store.focused = false; Hotkey.shared.releaseCardKeys(); self.relayout()
+        }
     }
 
     // MARK: layout
@@ -59,6 +85,7 @@ final class OverlayController {
     /// The global hotkey is claimed only while a card is waiting, so it never swallows keys in other apps.
     private func syncHotkey() {
         let want = !store.items.isEmpty
+        if !want || !store.focused || panel.isKeyWindow { Hotkey.shared.releaseCardKeys() }
         if want != Hotkey.shared.isRegistered { want ? Hotkey.shared.registerFromPrefs() : Hotkey.shared.unregister() }
     }
 
@@ -98,8 +125,16 @@ final class OverlayController {
         panel.setFrame(NSRect(origin: origin, size: NSSize(width: Self.panelWidth, height: height)), display: true)
         // Always re-order: after display sleep / Space changes the panel can report isVisible while the
         // window server has it off screen, and the old `if !isVisible` guard then never showed a card.
-        if panel.isVisible && !panel.isOnActiveSpace { Log.event(["kind": "panel-stale", "note": "visible but not on active space"]) }
         panel.orderFrontRegardless()
+        if !panel.isOnActiveSpace {
+            // Stuck on another Space (seen after the panel was made key, then the user switched Spaces): rebuild it here.
+            Log.event(["kind": "panel-rebuilt", "note": "card panel was on another Space"])
+            let frame = panel.frame
+            makePanel()
+            panel.setFrame(frame, display: true)
+            panel.orderFrontRegardless()
+            if store.focused { panel.makeKey() }
+        }
         snapshotIfRequested()
     }
 
@@ -131,13 +166,23 @@ final class OverlayController {
     func focus() {
         guard !store.items.isEmpty else { return }
         store.focused = true
-        NSApp.activate(ignoringOtherApps: true)
+        // A non-activating panel can take keys without stealing activation from the terminal; on macOS 14+
+        // NSApp.activate(ignoringOtherApps:) is a no-op anyway, so make the panel key directly.
+        if #available(macOS 14.0, *) { NSApp.activate() } else { NSApp.activate(ignoringOtherApps: true) }
         panel.makeKeyAndOrderFront(nil)
         relayout()
+        if !panel.isKeyWindow { panel.makeKey() }
+        // Give the window server a beat; if the panel still has no keys, claim the card keys instead.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { [weak self] in
+            guard let self, self.store.focused, !self.store.items.isEmpty else { return }
+            Log.event(["kind": "focus", "key": self.panel.isKeyWindow])
+            if !self.panel.isKeyWindow { Hotkey.shared.grabCardKeys() }
+        }
     }
 
     func unfocus() {
         store.focused = false
+        Hotkey.shared.releaseCardKeys()
         if panel.isKeyWindow { panel.resignKey() }
         if let prev = store.previousApp, prev.processIdentifier != ProcessInfo.processInfo.processIdentifier {
             prev.activate(options: [])
@@ -151,9 +196,31 @@ final class OverlayController {
 
     private func handleKey(_ e: NSEvent) -> Bool {
         guard let top = store.items.first else { return false }
+        if case .question = top.kind, top.cursor < 0 { top.cursor = 0 }
         let flags = e.modifierFlags.intersection(.deviceIndependentFlagsMask)
         let isTyping = panel.firstResponder is NSTextView
-        if e.keyCode == 53 { unfocus(); return true }                         // Esc
+        if e.keyCode == 53 {                                                    // Esc: leave the Other field, else the card
+            if isTyping, case .question = top.kind { top.editingOther = false; panel.makeFirstResponder(nil); return true }
+            unfocus(); return true
+        }
+        // In the Other field, ↑ goes back up to the options (Esc does the same); ↓ stays put.
+        if isTyping, case .question(let qs, _) = top.kind, qs.indices.contains(top.currentQuestion), e.keyCode == 126 || e.keyCode == 125 {
+            if e.keyCode == 126 {
+                top.editingOther = false; panel.makeFirstResponder(nil)
+                top.cursor = max(0, qs[top.currentQuestion].options.count - 1)
+            }
+            return true
+        }
+        // ↑/↓ move the highlight over the options (and onto the Other field); Space ticks in multi-select.
+        if case .question(let qs, _) = top.kind, qs.indices.contains(top.currentQuestion), !isTyping {
+            let q = qs[top.currentQuestion]
+            switch e.keyCode {
+            case 125: top.cursor = min(top.cursor + 1, q.options.count); if top.cursor == q.options.count { top.editingOther = true }; return true
+            case 126: top.cursor = max(top.cursor - 1, 0); return true
+            case 49 where q.multiSelect && top.cursor < q.options.count: store.choose(top, option: top.cursor); return true
+            default: break
+            }
+        }
         if flags.contains(.option), e.charactersIgnoringModifiers?.lowercased() == "j" { store.jump(to: top); return true }   // ⌥J take me to Claude
         if flags.contains(.option), let n = Int(e.charactersIgnoringModifiers ?? ""), (1...9).contains(n) {
             return numberAction(top, n)
@@ -168,8 +235,12 @@ final class OverlayController {
             switch top.kind {
             case .permission: store.allow(top, always: false); return true
             case .question(let qs, _):
-                if qs.indices.contains(top.currentQuestion), qs[top.currentQuestion].multiSelect, !(top.answers[top.currentQuestion] ?? []).isEmpty { store.advanceQuestion(top); return true }
-                return false
+                guard qs.indices.contains(top.currentQuestion), !isTyping else { return false }   // the Other field submits itself
+                let q = qs[top.currentQuestion]
+                if q.multiSelect {
+                    if !(top.answers[top.currentQuestion] ?? []).isEmpty { store.advanceQuestion(top) }
+                } else if q.options.indices.contains(top.cursor) { store.choose(top, option: top.cursor) }
+                return true
             case .finished: if isTyping { return false }; if top.session.canReceiveMessages { store.sendReply(top) } else { store.jump(to: top) }; return true
             case .info: store.dismiss(top); return true
             }
@@ -183,8 +254,11 @@ final class OverlayController {
             if n == 1 { store.allow(top, always: false) } else if n == 2 { store.allow(top, always: true) } else if n == 3 { store.deny(top) } else { return false }
             return true
         case .question(let qs, _):
-            guard qs.indices.contains(top.currentQuestion), qs[top.currentQuestion].options.indices.contains(n - 1) else { return false }
-            store.choose(top, option: n - 1); return true
+            guard qs.indices.contains(top.currentQuestion) else { return false }
+            let q = qs[top.currentQuestion]
+            if n - 1 == q.options.count { top.cursor = n - 1; top.editingOther = true; return true }   // the Other field
+            guard q.options.indices.contains(n - 1) else { return false }
+            top.cursor = n - 1; store.choose(top, option: n - 1); return true
         case .finished:
             if top.session.canReceiveMessages { if n == 1 { store.dismiss(top); return true }; return false }
             if n == 1 { store.jump(to: top); return true }

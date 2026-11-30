@@ -49,6 +49,9 @@ final class Store: ObservableObject {
         let event = env.eventName
         let realActivity: Set<String> = ["UserPromptSubmit", "PreToolUse", "PostToolUse", "PostToolUseFailure", "PermissionRequest", "Notification", "Stop", "SubagentStart"]
         if realActivity.contains(event) { session.activated = true; session.lastActivity = Date() }
+        // Any sign of progress means the user already answered (in the terminal or on a card).
+        if ["UserPromptSubmit", "PostToolUse", "PostToolUseFailure", "Stop", "SessionEnd"].contains(event)
+            || (event == "PreToolUse" && env.payload["tool_name"] as? String != "AskUserQuestion") { session.waitingSince = nil }
         // Maneki stays with one session: the one you last typed into, else the first one that showed up.
         if session.activated, !session.headless, currentSession == nil || sessions[currentSessionId ?? ""] == nil { currentSessionId = session.id }
         Log.event(["kind": "hook", "event": event, "session": session.id, "project": session.projectName, "host": session.host.name])
@@ -58,6 +61,7 @@ final class Store: ObservableObject {
             guard let tool = env.payload["tool_name"] as? String else { conn.passthrough(); return }
             let input = env.payload["tool_input"] as? [String: Any] ?? [:]
             let suggestions = env.payload["permission_suggestions"] as? [[String: Any]] ?? []
+            session.waitingSince = Date()
             enqueue(PendingItem(session: session, kind: .permission(tool: tool, input: input, suggestions: suggestions),
                                 connection: conn, deadline: Date().addingTimeInterval(540)))
 
@@ -66,6 +70,7 @@ final class Store: ObservableObject {
             let input = env.payload["tool_input"] as? [String: Any] ?? [:]
             let qs = Question.parse(input["questions"])
             guard !qs.isEmpty else { conn.passthrough(); return }
+            session.waitingSince = Date()
             enqueue(PendingItem(session: session, kind: .question(questions: qs, originalInput: input), connection: conn, deadline: Date().addingTimeInterval(540)))
 
         case "Stop":
@@ -88,6 +93,7 @@ final class Store: ObservableObject {
             conn.passthrough()
             let type = env.payload["notification_type"] as? String ?? ""
             let msg = (env.payload["message"] as? String) ?? ""
+            if ["permission_prompt", "elicitation_dialog", "elicitation_url_dialog", "agent_needs_input"].contains(type) { session.waitingSince = session.waitingSince ?? Date() }
             // If this session already has a card (permission, question or finished), a "waiting" notice adds nothing.
             if items.contains(where: { $0.session.id == session.id }) { return }
             switch type {
@@ -195,8 +201,9 @@ final class Store: ObservableObject {
     private func enqueue(_ item: PendingItem) {
         if Prefs.paused { item.connection?.passthrough(); return }
         // "Only when you're away": if the owning app is frontmost, let Claude's own prompt handle it.
+        // One app can host many sessions (Warp/iTerm tabs, VS Code panes): an ask from another tab still needs a card.
         if !Prefs.showWhenHostInFront, let front = NSWorkspace.shared.frontmostApplication, let hp = item.session.hostPid,
-           front.processIdentifier == hp {
+           front.processIdentifier == hp, !item.kind.needsAnswer || item.session.id == currentSessionId {
             Log.event(["kind": "silenced-host-in-front", "session": item.session.id, "host": item.session.host.name])
             item.connection?.passthrough(); return
         }
@@ -235,7 +242,7 @@ final class Store: ObservableObject {
     private func userArrived(at app: NSRunningApplication) {
         guard !Prefs.showWhenHostInFront else { return }
         let pid = app.processIdentifier
-        for item in items where item.session.hostPid == pid { item.connection?.passthrough(); remove(item) }
+        for item in items where item.session.hostPid == pid && (!item.kind.needsAnswer || item.session.id == currentSessionId) { item.connection?.passthrough(); remove(item) }
     }
 
     private func resolveAll(for sessionId: String, passthrough: Bool) {
@@ -277,14 +284,28 @@ final class Store: ObservableObject {
         if !q.multiSelect { advanceQuestion(item) }
     }
 
+    /// The typed "Other" answer was submitted. Single choice: it is the answer. Multi: it joins the ticked ones.
+    func submitOther(_ item: PendingItem) {
+        guard case .question(let qs, _) = item.kind, qs.indices.contains(item.currentQuestion) else { return }
+        let i = item.currentQuestion
+        let text = (item.otherText[i] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty || !(item.answers[i] ?? []).isEmpty else { return }
+        if !qs[i].multiSelect, !text.isEmpty { item.answers[i] = [] }
+        item.editingOther = false
+        advanceQuestion(item)
+    }
+
     func advanceQuestion(_ item: PendingItem) {
         guard case .question(let qs, let original) = item.kind else { return }
-        if item.currentQuestion + 1 < qs.count { item.currentQuestion += 1; onItemsChanged?(); return }
-        // All answered → reply. Shape: answers keyed by question text, labels comma-joined for multi-select.
+        if item.currentQuestion + 1 < qs.count { item.currentQuestion += 1; item.cursor = 0; item.editingOther = false; onItemsChanged?(); return }
+        // All answered → reply. Shape: answers keyed by question text, labels comma-joined for multi-select,
+        // a typed "Other" answer appended (multi) or used as the answer (single), as Claude's own prompt does.
         var answers: [String: Any] = [:]
         for (i, q) in qs.enumerated() {
-            let labels = (item.answers[i] ?? []).sorted().compactMap { q.options.indices.contains($0) ? q.options[$0].label : nil }
-            answers[q.text] = q.multiSelect ? labels : (labels.first ?? "")
+            var labels = (item.answers[i] ?? []).sorted().compactMap { q.options.indices.contains($0) ? q.options[$0].label : nil }
+            let other = (item.otherText[i] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            if !other.isEmpty { if q.multiSelect { labels.append(other) } else { labels = [other] } }
+            answers[q.text] = labels.joined(separator: ", ")
         }
         var updated = original; updated["answers"] = answers
         item.connection?.reply(["hookSpecificOutput": ["hookEventName": "PreToolUse", "permissionDecision": "allow", "updatedInput": updated]])

@@ -293,19 +293,22 @@ struct QuestionBody: View {
         let i = min(item.currentQuestion, questions.count - 1)
         let q = questions[i]
         let picked = item.answers[i] ?? []
+        let other = (item.otherText[i] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         VStack(alignment: .leading, spacing: 10) {
             Text(q.text).font(Brand.ui(15, .semibold)).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
             VStack(spacing: 4) {
                 ForEach(Array(q.options.enumerated()), id: \.offset) { n, opt in
-                    OptionRow(number: n + 1, label: opt.label, desc: opt.description, selected: picked.contains(n), multi: q.multiSelect) { Store.shared.choose(item, option: n) }
+                    OptionRow(number: n + 1, label: opt.label, desc: opt.description, selected: picked.contains(n), multi: q.multiSelect,
+                              highlighted: focused && item.cursor == n) { item.cursor = n; Store.shared.choose(item, option: n) }
                 }
+                if !compact { OtherRow(item: item, index: i, number: q.options.count + 1, multi: q.multiSelect, highlighted: focused && item.cursor == q.options.count) }
             }
             HStack(spacing: 6) {
                 Text(footnote(q: q, index: i)).font(Brand.ui(12)).foregroundStyle(Brand.ink2).lineLimit(1)
                 Spacer(minLength: 0)
                 if q.multiSelect {
                     BButton(.primary, i + 1 < questions.count ? "Next" : "Answer", trailing: AnyView(ReturnGlyph(size: 14, color: Brand.smoke, lineWidth: 7.5)), focused: focused) { Store.shared.advanceQuestion(item) }
-                        .disabled(picked.isEmpty).opacity(picked.isEmpty ? 0.5 : 1)
+                        .disabled(picked.isEmpty && other.isEmpty).opacity(picked.isEmpty && other.isEmpty ? 0.5 : 1)
                 }
                 if !compact { BButton(.ghost, "Claude ↗") { Store.shared.jump(to: item) } }
             }
@@ -318,8 +321,34 @@ struct QuestionBody: View {
     }
 }
 
+/// "Other": type your own answer, like Claude's own prompt. Return submits it.
+struct OtherRow: View {
+    @ObservedObject var item: PendingItem
+    let index: Int; let number: Int; let multi: Bool; let highlighted: Bool
+    @FocusState private var typing: Bool
+    var body: some View {
+        let text = Binding(get: { item.otherText[index] ?? "" }, set: { item.otherText[index] = $0 })
+        let filled = !(item.otherText[index] ?? "").trimmingCharacters(in: .whitespaces).isEmpty
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Text("\(number)").font(Brand.mono(11)).foregroundStyle(Brand.ink2).frame(width: 14, alignment: .leading)
+            TextField(multi ? "Other… (added to your picks)" : "Other… type your own answer", text: text)
+                .textFieldStyle(.plain).font(Brand.ui(13, filled ? .semibold : .regular)).foregroundStyle(Brand.ink)
+                .focused($typing).onSubmit { Store.shared.submitOther(item) }
+            if filled && typing { ReturnGlyph(size: 12) }
+        }
+        .padding(.horizontal, 11).padding(.vertical, 8).frame(maxWidth: .infinity, alignment: .leading)
+        .background(typing || filled ? Brand.mint.opacity(0.22) : Brand.keyAlpha)
+        .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous)
+            .strokeBorder(Brand.ink.opacity(typing || highlighted ? 0.9 : 0.25), lineWidth: typing || highlighted ? 1.6 : 1))
+        .onTapGesture { typing = true }
+        .onChange(of: item.editingOther) { _, want in typing = want }
+        .onChange(of: typing) { _, now in if now { item.cursor = number - 1 } else if item.editingOther { item.editingOther = false } }
+    }
+}
+
 struct OptionRow: View {
-    let number: Int; let label: String; let desc: String; let selected: Bool; let multi: Bool; let action: () -> Void
+    let number: Int; let label: String; let desc: String; let selected: Bool; let multi: Bool; var highlighted = false; let action: () -> Void
     @State private var hover = false
     var body: some View {
         Button(action: action) {
@@ -336,7 +365,7 @@ struct OptionRow: View {
             .padding(.horizontal, 11).padding(.vertical, 8).frame(maxWidth: .infinity, alignment: .leading)
             .background(selected ? Brand.mint.opacity(0.35) : hover ? Brand.mint.opacity(0.16) : Brand.keyAlpha)
             .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(Brand.ink.opacity(selected ? 0.9 : 0.25), lineWidth: selected ? 1.6 : 1))
+            .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(Brand.ink.opacity(selected || highlighted ? 0.9 : 0.25), lineWidth: selected || highlighted ? 1.6 : 1))
         }
         .buttonStyle(.plain).onHover { hover = $0 }
     }
@@ -418,7 +447,7 @@ struct FooterBar: View {
         case .permission: key("⏎", "allow", mint: true); key("⌥2", "always"); key("⌥3", "deny"); key("⌥J", "claude")
         case .question(let qs, _):
             let n = qs[min(item.currentQuestion, qs.count - 1)].options.count
-            key("1–\(min(9, n))", "pick"); if qs[min(item.currentQuestion, qs.count - 1)].multiSelect { key("⏎", "confirm", mint: true) }; key("⌥J", "claude")
+            key("↑↓", "move"); key("1–\(min(9, n + 1))", "pick"); if qs[min(item.currentQuestion, qs.count - 1)].multiSelect { key("␣", "tick"); key("⏎", "confirm", mint: true) } else { key("⏎", "choose", mint: true) }
         case .finished: if item.session.canReceiveMessages { key("⏎", "send", mint: true); key("⌥1", "done") } else { key("⌥1", "open"); key("⌥2", "dismiss") }; key("⌥J", "claude")
         case .info: key("⌥1", "open"); key("⌥2", "dismiss")
         }
