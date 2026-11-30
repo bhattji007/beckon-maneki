@@ -9,7 +9,7 @@
 #   BECKON_NOTARY_KEY_ID     the 10-character Key ID
 #   BECKON_NOTARY_ISSUER_ID  the Issuer ID (UUID) shown above the keys table
 # Variables (optional):
-#   BECKON_DOWNLOAD_BASE     base URL for appcast.json, default https://beckon.shubham.club/releases
+#   BECKON_DOWNLOAD_BASE     base URL for appcast.json, default: this tag's GitHub release
 name: Release
 
 on:
@@ -36,7 +36,7 @@ jobs:
       NOTARY_KEY_P8: ${{ secrets.BECKON_NOTARY_KEY_P8 }}
       NOTARY_KEY_ID: ${{ secrets.BECKON_NOTARY_KEY_ID }}
       NOTARY_ISSUER_ID: ${{ secrets.BECKON_NOTARY_ISSUER_ID }}
-      BECKON_DOWNLOAD_BASE: ${{ vars.BECKON_DOWNLOAD_BASE || 'https://beckon.shubham.club/releases' }}
+      BECKON_DOWNLOAD_BASE: ${{ vars.BECKON_DOWNLOAD_BASE || '' }}
 
     steps:
       - uses: actions/checkout@v4

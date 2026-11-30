@@ -4,6 +4,9 @@ import Icon from '../components/Icon.astro';
 import Bubble from '../components/Bubble.astro';
 
 const repo = 'https://github.com/bhattji007/beckon-maneki';
+const version = '0.10.0';
+const dmg = `${repo}/releases/latest/download/Beckon.dmg`;
+const unquarantine = 'xattr -dr com.apple.quarantine /Applications/Beckon.app';
 const install = 'git clone https://github.com/bhattji007/beckon-maneki && cd beckon-maneki && ./install.sh';
 const hookSnippet = `"PermissionRequest": [{ "matcher": "", "hooks": [{
   "type": "command", "timeout": 600,
@@ -49,13 +52,10 @@ const kittens = [
             When a session needs you, she raises her paw and beckons, and you answer right there.
           </p>
           <div class="hero__actions" data-rise>
-            <button class="keycap cmd" data-copy={install} aria-label="Copy the install command">
-              <span class="cmd__text">{install}</span>
-              <span class="cmd__copy" data-copy-label><Icon name="copy" /> Copy</span>
-            </button>
+            <a class="keycap keycap--dark keycap--big" href={dmg} download><Icon name="download" /> Download for Mac</a>
             <a class="keycap keycap--alpha" href={repo}><Icon name="github" /> Source on GitHub</a>
           </div>
-          <p class="hero__meta" data-rise>Free and open source · macOS 14+ · native Swift, no Electron</p>
+          <p class="hero__meta" data-rise>v{version} · free and open source · macOS 14+ · Apple silicon and Intel</p>
         </div>
 
         <div class="hero__stage" data-stage>
@@ -204,15 +204,29 @@ const kittens = [
     <section class="home" id="home" aria-labelledby="home-title">
       <div class="wrap home__inner sticker" style="--r:-1deg">
         <h2 id="home-title" class="display home__title">Bring Maneki home.</h2>
-        <p class="lede">Clone it, run one script. It builds the app with Xcode's Command Line Tools, puts it in Applications and opens it. Then click <b>Install hooks</b>.</p>
+        <p class="lede">Download the app, drag Maneki into Applications, open her, then click <b>Install hooks</b>. Every Claude Code session you start after that has a cat.</p>
         <div class="hero__actions">
-          <button class="keycap cmd" data-copy={install} aria-label="Copy the install command">
+          <a class="keycap keycap--dark keycap--big" href={dmg} download><Icon name="download" /> Download Beckon {version}</a>
+          <a class="keycap keycap--alpha" href={`${repo}/releases`}>All releases</a>
+        </div>
+        <ol class="home__steps">
+          <li><span class="cap">1</span><div><b>Open the .dmg and drag Beckon to Applications.</b></div></li>
+          <li><span class="cap">2</span><div><b>Open it once.</b><p>This build isn't notarized by Apple yet, so macOS says it can't check it. Go to System Settings › Privacy &amp; Security and click <b>Open Anyway</b>. Or paste this into Terminal:</p>
+            <button class="keycap cmd" data-copy={unquarantine} aria-label="Copy the Terminal command">
+              <span class="cmd__text">{unquarantine}</span>
+              <span class="cmd__copy" data-copy-label><Icon name="copy" /> Copy</span>
+            </button></div></li>
+          <li><span class="cap">3</span><div><b>Click Install hooks.</b><p>Optional: allow Input Monitoring so Maneki types along with your keys.</p></div></li>
+        </ol>
+        <details class="home__src">
+          <summary>Rather build it yourself?</summary>
+          <p>Clone the repo and run one script. It needs Xcode's Command Line Tools (<span class="mono">xcode-select --install</span>).</p>
+          <button class="keycap cmd" data-copy={install} aria-label="Copy the build-from-source command">
             <span class="cmd__text">{install}</span>
             <span class="cmd__copy" data-copy-label><Icon name="copy" /> Copy</span>
           </button>
-          <a class="keycap keycap--alpha" href={repo}><Icon name="github" /> Source on GitHub</a>
-        </div>
-        <p class="home__req">Needs macOS 14 or later, Claude Code, and Xcode Command Line Tools (<span class="mono">xcode-select --install</span>). Signed downloads are on the way.</p>
+        </details>
+        <p class="home__req">Needs macOS 14 or later and Claude Code. Found a bug or have a thought? <a href={`${repo}/issues/new`}>Open an issue</a>; attaching <span class="mono">~/.beckon/log.jsonl</span> helps a lot.</p>
       </div>
     </section>
   </main>
@@ -373,6 +387,16 @@ const kittens = [
   .home__inner { padding: clamp(36px, 6vw, 88px); --r-sticker: clamp(28px, 4vw, 48px); }
   .home__title { font-size: clamp(3.4rem, 9vw, 8.5rem); max-width: 9ch; margin-bottom: 26px; }
   .home__req { margin-top: 26px; color: var(--ink-2); font-size: 0.95rem; }
+  .home__req a { color: var(--ink); font-weight: 700; text-underline-offset: 3px; }
+  .home__steps { list-style: none; padding: 0; margin: 36px 0 0; display: grid; gap: 18px; max-width: 62ch; }
+  .home__steps li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: start; }
+  .home__steps li > div { min-width: 0; }
+  .home__steps p { margin: 4px 0 0; color: var(--ink-2); }
+  .home__steps .cmd { margin-top: 12px; width: min(100%, 520px); }
+  .home__src { margin-top: 30px; max-width: 62ch; }
+  .home__src summary { cursor: pointer; font-weight: 700; width: fit-content; }
+  .home__src p { color: var(--ink-2); }
+  .home__src .cmd { width: min(100%, 560px); }
 
   /* ---------- footer ---------- */
   .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 40px; padding-block: 0 48px; font-size: 0.92rem; font-weight: 500; color: var(--backing-ink); }

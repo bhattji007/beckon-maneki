@@ -7,7 +7,7 @@
 #   BECKON_SIGN_IDENTITY     "Developer ID Application: Your Name (TEAMID)". Unset => ad-hoc signature + loud warning.
 #   BECKON_NOTARY_PROFILE    notarytool keychain profile name (see `xcrun notarytool store-credentials`). Unset => no notarization.
 #   BECKON_NOTARY_KEYCHAIN   path of the keychain file holding that profile (CI uses a temporary keychain). Default: login keychain.
-#   BECKON_DOWNLOAD_BASE     where the dmg will be hosted; used for appcast.json. Default: https://beckon.shubham.club/releases
+#   BECKON_DOWNLOAD_BASE     where the dmg will be hosted; used for appcast.json. Default: this version's GitHub release
 #   BECKON_SKIP_BUILD=1      reuse app/build/Beckon.app instead of running app/build.sh.
 #
 # Outputs (all in <repo>/dist, overwritten on every run):
@@ -42,8 +42,7 @@ NOTES_FILE="$HERE/NOTES.md"
 DIST="$ROOT/dist"
 STAGE="$DIST/.stage"            # scratch space inside dist so a plain `rm -rf dist` cleans everything
 APP="$STAGE/Beckon.app"
-DOWNLOAD_BASE="${BECKON_DOWNLOAD_BASE:-https://beckon.shubham.club/releases}"
-DOWNLOAD_BASE="${DOWNLOAD_BASE%/}"
+DOWNLOAD_BASE_RAW="${BECKON_DOWNLOAD_BASE:-}"
 
 [[ "$(uname -s)" == "Darwin" ]] || die "This script only runs on macOS (needs codesign/hdiutil/notarytool)."
 need xcrun "Install the Xcode Command Line Tools: xcode-select --install"
@@ -55,6 +54,8 @@ VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$PLIS
 [[ -n "$VERSION" ]] || die "Could not read CFBundleShortVersionString from $PLIST"
 [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?$ ]] || die "Version '$VERSION' is not semver (expected e.g. 0.9.0). Fix CFBundleShortVersionString in app/Info.plist."
 BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$PLIST")"
+DOWNLOAD_BASE="${DOWNLOAD_BASE_RAW:-https://github.com/bhattji007/beckon-maneki/releases/download/v$VERSION}"
+DOWNLOAD_BASE="${DOWNLOAD_BASE%/}"
 FEED_URL="$(/usr/libexec/PlistBuddy -c 'Print :BeckonUpdateFeedURL' "$PLIST" 2>/dev/null || true)"
 
 DMG="$DIST/Beckon-$VERSION.dmg"
@@ -233,7 +234,9 @@ info "$DIST/_redirects  (/latest/Beckon.dmg -> /releases/Beckon-$VERSION.dmg)"
 
 # ---------- 8. checksums ---------------------------------------------------------------------------
 step "SHA-256"
-(cd "$DIST" && shasum -a 256 "Beckon-$VERSION.dmg" "Beckon-$VERSION.zip" appcast.json) | tee "$SUMS" | sed 's/^/    /'
+# Unversioned copies so the website can link to .../releases/latest/download/Beckon.dmg forever.
+cp "$DMG" "$DIST/Beckon.dmg"; cp "$ZIP" "$DIST/Beckon.zip"
+(cd "$DIST" && shasum -a 256 "Beckon-$VERSION.dmg" "Beckon-$VERSION.zip" Beckon.dmg Beckon.zip appcast.json) | tee "$SUMS" | sed 's/^/    /'
 
 rm -rf "$STAGE"
 

@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased — Maneki
+## 0.10.0 — 2026-11-30 — Maneki (first public build)
+
+- The card no longer gets stranded on another Space: if macOS pins it elsewhere, Beckon rebuilds it on the Space you are on.
+- Question cards have an "Other" field for your own answer, like Claude's own prompt.
+- Keyboard: ⌥Space focuses the card, ↑↓ move, Return chooses, Space ticks in multi-select, ↑ leaves the Other field, Esc closes. If macOS won't hand the card the keyboard, Beckon briefly claims just those keys and lets go when the card closes.
+- Logs when ⌥Space can't be registered (another app owns it).
+- Updates now come from GitHub releases; the download page is maneki.shubham.club.
 
 - **Maneki**, a cat on your desktop for the Claude Code session you last typed into. She types while Claude works, waves her paw (maneki-neko) when that session needs you, and the card pops up beside her. Every other session is a kitten hiding behind her: only ear tips show until it needs you (it peeks out and waves) or finishes (a happy peek). Hover over Maneki to fan the kittens out with their project names; click a kitten to open its card or jump to its terminal. Clicks pass through everywhere except the cats. Coat, size, lock, "mirror my typing" (Input Monitoring) and "dance to music" (Screen Recording) are in the menu. Art and animation come from the Cat Pet project.
 - Hook hardening, from lessons in other apps' public bug trackers (`docs/hook-lessons.md`):
