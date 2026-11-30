@@ -105,11 +105,10 @@ final class ManekiController {
         let kittenSessions = Array(store.visibleSessions.filter { $0.id != main?.id }.prefix(Renderer.kittenSlots.count))
         let kittenIds = Set(kittenSessions.map(\.id))
         let asking = store.items.filter { $0.kind.needsAnswer }
-        // A silenced card (its terminal was in front) still counts: the cat waves until Claude moves on.
-        let askingIds = Set(asking.map(\.session.id)).union(store.visibleSessions.filter { $0.waitingSince != nil }.map(\.id))
+        let askingIds = Set(asking.map(\.session.id))
 
         // Maneki waves for her own session and for anything that has no kitten to show it.
-        b.beckoning = askingIds.contains { !kittenIds.contains($0) }
+        b.beckoning = asking.contains { !kittenIds.contains($0.session.id) }
         if let f = main?.finishedAt, f > lastFinishSeen {
             lastFinishSeen = f
             if Date().timeIntervalSince(f) < 3 { b.contentUntil = b.time + 1.8 }

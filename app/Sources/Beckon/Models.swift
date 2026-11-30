@@ -25,9 +25,6 @@ final class Session: Identifiable {
     var working = false
     var lastActivity = Date.distantPast
     var finishedAt: Date?
-    /// Claude is blocked on the user (permission, question, MCP input). Tracked even when no card is shown,
-    /// so the cat still waves when the card was silenced (terminal in front) or answered elsewhere later.
-    var waitingSince: Date?
     /// Cross-session messaging socket exported by the session (CLAUDE_CODE_MESSAGING_SOCKET) — lets Beckon send a follow-up any time.
     var messagingSocket: String? { env["CLAUDE_CODE_MESSAGING_SOCKET"] }
     var messagingToken: String? { env["CLAUDE_CODE_MESSAGING_TOKEN"] }
