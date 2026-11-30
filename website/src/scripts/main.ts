@@ -47,8 +47,8 @@ $$<HTMLButtonElement>('[data-copy]').forEach((b) => {
 const slap = (el: Element, delay = 0) =>
   gsap.fromTo(
     el,
-    { scale: 1.16, y: -18, rotate: '+=7', filter: 'drop-shadow(0 40px 30px rgb(74 38 6 / 0.25))' },
-    { scale: 1, y: 0, rotate: '-=7', filter: 'drop-shadow(0 0px 0px rgb(74 38 6 / 0))', duration: 0.9, delay, ease: 'expo.out', clearProps: 'filter,scale,y,translate' },
+    { scale: el.getBoundingClientRect().width > innerWidth * 0.7 ? 1.04 : 1.16, y: -18, rotate: el.getBoundingClientRect().width > innerWidth * 0.7 ? '+=2' : '+=7', filter: 'drop-shadow(0 40px 30px rgb(74 38 6 / 0.25))' },
+    { scale: 1, y: 0, rotate: el.getBoundingClientRect().width > innerWidth * 0.7 ? '-=2' : '-=7', filter: 'drop-shadow(0 0px 0px rgb(74 38 6 / 0))', duration: 0.9, delay, ease: 'expo.out', clearProps: 'filter,scale,y,translate' },
   );
 
 if (!reduced) {
@@ -183,12 +183,18 @@ if (storyCanvas && storyBubble && term && beats) {
   const mm = gsap.matchMedia();
   mm.add('(min-width: 901px)', () => {
     ScrollTrigger.create({
-      trigger: '.beckons', start: 'top top', end: '+=180%', pin: '.beckons__pin', scrub: true,
+      // Trigger on the pinned block itself: the section's padding used to push it 80–140px down while locked.
+      trigger: '.beckons__pin', start: 'top top', end: '+=180%', pin: true, scrub: true,
       onUpdate: (st) => setBeat(st.progress < 0.33 ? 0 : st.progress < 0.7 ? 1 : 2),
     });
   });
   mm.add('(max-width: 900px)', () => {
-    $$('.beat', beats).forEach((b, i) => ScrollTrigger.create({ trigger: b, start: 'top 60%', onEnter: () => setBeat(i), onEnterBack: () => setBeat(i) }));
+    // Single column: the cards come before the stage, so step through the story while the stage itself is on screen.
+    ScrollTrigger.create({
+      trigger: '.beckons__stage', start: 'top 75%', end: 'bottom 25%',
+      onUpdate: (st) => setBeat(st.progress < 0.25 ? 0 : st.progress < 0.7 ? 1 : 2),
+      onLeaveBack: () => setBeat(0),
+    });
   });
 }
 
@@ -275,7 +281,7 @@ if (coatsRow && cats.length) {
   const list = cats[0].coats();
   const render = (sel: string) => {
     coatsRow.innerHTML = list
-      .map((c) => `<button class="coat" role="radio" aria-checked="${c.id === sel}" data-coat="${c.id}" style="--c:${c.body}"><i></i>${esc(c.name)}</button>`)
+      .map((c) => `<button class="coat" type="button" aria-pressed="${c.id === sel}" data-coat="${c.id}" style="--c:${c.body}"><i></i>${esc(c.name)}</button>`)
       .join('');
   };
   render('tuxedo');
@@ -296,3 +302,6 @@ if (coatsRow && cats.length) {
     }
   });
 }
+
+/* Web fonts change line heights after load; re-measure every scroll trigger once they settle. */
+document.fonts?.ready.then(() => ScrollTrigger.refresh());

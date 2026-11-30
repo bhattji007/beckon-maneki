@@ -40,7 +40,7 @@ const kittens = [
   <main id="main">
     <!-- 1. Hero: the sheet, the wordmark sticker, the live cat sticker, a real card -->
     <section class="hero" id="top" aria-labelledby="hero-title">
-      <span class="slit" style="left:4%;top:16%;width:22vw;height:14vw;rotate:-6deg" aria-hidden="true"></span>
+      <span class="slit slit--wide-only" style="left:4%;top:16%;width:22vw;height:14vw;rotate:-6deg" aria-hidden="true"></span>
       <span class="slit" style="right:6%;bottom:8%;width:12vw;height:12vw;border-radius:50%" aria-hidden="true"></span>
       <span class="slit" style="left:38%;bottom:4%;width:18vw;height:7vw;rotate:3deg" aria-hidden="true"></span>
 
@@ -191,7 +191,7 @@ const kittens = [
         <div class="coats__copy">
           <h2 id="coats-title" class="h2">Pick her coat.</h2>
           <p>Maneki comes in thirteen coats. Each kitten takes one that stands out against hers, so you can tell them apart at a glance.</p>
-          <div class="coats__row" role="radiogroup" aria-label="Maneki's coat" data-coats></div>
+          <div class="coats__row" role="group" aria-label="Maneki's coat" data-coats></div>
         </div>
         <div class="coats__stage" data-coat-stage>
           <div class="coats__cat cat-sticker"><canvas id="maneki-coats" aria-label="Maneki wearing the coat you picked." role="img"></canvas></div>
@@ -276,7 +276,8 @@ const kittens = [
 
   /* the live cats are die-cut stickers: the contour is drawn inside the canvas (see maneki `sticker` option) */
 
-  @media (max-width: 900px) {
+  @media (max-width: 1180px) {
+    .slit--wide-only { display: none; }
     .hero__grid { grid-template-columns: minmax(0, 1fr); }
     .hero__stage { justify-self: center; width: min(92vw, 520px); margin-top: 210px; }
     .hero__stage :global(#bubble-hero) { left: 0; right: auto; bottom: 74%; width: min(360px, 100%); }
@@ -285,7 +286,17 @@ const kittens = [
 
   /* ---------- beckons ---------- */
   .beckons { position: relative; padding-block: clamp(80px, 10vw, 140px); }
-  .beckons__pin { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: clamp(28px, 5vw, 80px); align-items: center; min-height: 100svh; }
+  .beckons__pin { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: clamp(28px, 5vw, 80px); align-items: center; min-height: 100svh; padding-block: 24px; box-sizing: border-box; }
+  @media (min-width: 901px) {
+    /* While pinned everything must fit one screen: the stage never grows taller than the viewport allows. */
+    .beckons__stage { width: min(100%, calc((100svh - 80px) / 0.92)); justify-self: center; }
+  }
+  @media (min-width: 901px) and (max-height: 860px) {
+    .beckons__text .h2 { margin-bottom: 20px; font-size: clamp(2.2rem, 5.2svh, 3.4rem); }
+    .beats { gap: 12px; }
+    .beat { padding: 14px 20px; }
+    .beat p { margin-top: 4px; font-size: 0.92rem; line-height: 1.45; }
+  }
   .beckons__text .h2 { margin-bottom: 40px; max-width: 12ch; }
   .beats { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; }
   .beat { padding: 22px 26px; --r-sticker: 22px; transition: opacity 0.5s var(--ease-out), scale 0.5s var(--ease-out), rotate 0.6s var(--ease-out), box-shadow 0.5s; }
@@ -308,6 +319,8 @@ const kittens = [
     .beckons__pin { grid-template-columns: minmax(0, 1fr); min-height: 0; }
     .beckons__stage { margin-top: 150px; }
     .term { width: 92%; }
+    .term__body { padding-bottom: 34%; }
+    .beckons__cat { width: 44%; bottom: -10%; }
     .beckons__stage :global(#bubble-story) { left: 0; right: auto; bottom: 62%; width: min(330px, 100%); }
   }
 
@@ -379,7 +392,7 @@ const kittens = [
   .coats__row :global(.coat) { display: grid; justify-items: center; gap: 12px; padding: 0; border: 0; background: none; cursor: pointer; font: 700 0.95rem var(--f-display); }
   .coats__row :global(.coat i) { width: 64px; height: 64px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 6px #fff, 0 0 0 7.5px var(--ink), var(--lift); transition: translate 0.4s var(--ease-out), box-shadow 0.4s var(--ease-out); }
   .coats__row :global(.coat:hover i) { translate: 0 -5px; box-shadow: 0 0 0 6px #fff, 0 0 0 7.5px var(--ink), var(--lift-hi); }
-  .coats__row :global(.coat[aria-checked='true'] i) { box-shadow: 0 0 0 6px #fff, 0 0 0 9px var(--ink), 0 0 0 13px var(--paper), var(--lift); }
+  .coats__row :global(.coat[aria-pressed='true'] i) { box-shadow: 0 0 0 6px #fff, 0 0 0 9px var(--ink), 0 0 0 13px var(--paper), var(--lift); }
   @media (max-width: 900px) { .coats__grid { grid-template-columns: minmax(0, 1fr); } }
 
   /* ---------- install ---------- */
