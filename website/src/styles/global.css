@@ -1,0 +1,225 @@
+@import '@fontsource-variable/bricolage-grotesque';
+@import '@fontsource-variable/onest';
+@import '@fontsource-variable/jetbrains-mono';
+
+/* Maneki's world: the page is one kiss-cut sticker sheet.
+   Backing = the orange accent key, stickers = her cream key-label paper with a white die-cut
+   border and an ink edge, buttons = keycaps, one sheet in the dark keyboard case. */
+:root {
+  --backing: #eaa75a;          /* the accent key, drenched */
+  --backing-deep: #d98f3f;     /* kiss-cut slits, pressed areas */
+  --backing-ink: #5a3410;      /* secondary text on the backing, tinted from the hue */
+  --paper: #fffdf0;            /* label paper */
+  --paper-2: #f4efd9;          /* code well on paper */
+  --ink: #1a1a1a;              /* label ink */
+  --ink-2: #5e5849;            /* secondary on paper */
+  --key-alpha: #fbfcf3;
+  --key-mod: #dedbc7;
+  --case: #1e1d1e;             /* keyboard case */
+  --case-2: #2a292a;
+  --case-ink: #f6f2e2;
+  --case-ink-2: #b9b4a2;
+  --deny: #b2342c;
+  --white: #ffffff;
+
+  --die: 6px;                  /* white die-cut border */
+  --edge: 1.5px;               /* ink edge outside it */
+  --r-sticker: 30px;
+  --lift: 0 18px 30px -12px rgb(74 38 6 / 0.45), 0 3px 6px -1px rgb(74 38 6 / 0.25);
+  --lift-hi: 0 30px 44px -14px rgb(74 38 6 / 0.5), 0 6px 10px -2px rgb(74 38 6 / 0.28);
+  --rest: 0 3px 4px -1px rgb(74 38 6 / 0.35);
+
+  --f-display: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', sans-serif;
+  --f-body: 'Onest Variable', 'Onest', sans-serif;
+  --f-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, monospace;
+
+  --gutter: clamp(16px, 4vw, 56px);
+  --maxw: 1360px;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-stopped { overflow: hidden; }
+
+body {
+  margin: 0;
+  background: var(--backing);
+  color: var(--ink);
+  font-family: var(--f-body);
+  font-size: clamp(16px, 1.05vw + 0.55rem, 19px);
+  line-height: 1.55;
+  font-feature-settings: 'ss01', 'cv11';
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+
+/* the backing sheet: faint grain and a printed registration grid you only notice up close */
+body::before {
+  content: '';
+  position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background-image:
+    radial-gradient(rgb(90 52 16 / 0.09) 1px, transparent 1.2px);
+  background-size: 22px 22px;
+}
+
+::selection { background: var(--ink); color: var(--backing); }
+.sheet--case ::selection { background: var(--backing); color: var(--ink); }
+
+html { scrollbar-color: var(--ink) var(--backing-deep); scrollbar-width: thin; }
+::-webkit-scrollbar { width: 12px; }
+::-webkit-scrollbar-track { background: var(--backing-deep); }
+::-webkit-scrollbar-thumb { background: var(--ink); border-radius: 999px; border: 3px solid var(--backing-deep); }
+
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; border-radius: 10px; }
+.sheet--case :focus-visible { outline-color: var(--backing); }
+
+a { color: inherit; text-decoration-thickness: 2px; text-underline-offset: 0.22em; }
+img, svg, canvas { display: block; max-width: 100%; }
+button { font: inherit; color: inherit; }
+
+.wrap { width: min(var(--maxw), 100% - 2 * var(--gutter)); margin-inline: auto; }
+
+/* ---------- type ---------- */
+.display {
+  font-family: var(--f-display);
+  font-weight: 800;
+  font-variation-settings: 'opsz' 96, 'wdth' 85;
+  letter-spacing: -0.04em;
+  line-height: 0.86;
+  text-wrap: balance;
+  margin: 0;
+}
+.h2 {
+  font-family: var(--f-display);
+  font-weight: 800;
+  font-variation-settings: 'opsz' 72, 'wdth' 88;
+  font-size: clamp(2.6rem, 6.2vw, 6rem);
+  letter-spacing: -0.04em;
+  line-height: 0.9;
+  text-wrap: balance;
+  margin: 0;
+}
+.h3 {
+  font-family: var(--f-display);
+  font-weight: 700;
+  font-variation-settings: 'opsz' 36, 'wdth' 92;
+  font-size: clamp(1.4rem, 2vw, 1.9rem);
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  margin: 0;
+}
+.lede { font-size: clamp(1.1rem, 1.4vw + 0.4rem, 1.45rem); line-height: 1.45; max-width: 34ch; text-wrap: pretty; }
+p { max-width: 62ch; text-wrap: pretty; }
+code, .mono { font-family: var(--f-mono); font-size: 0.92em; font-variant-ligatures: none; }
+
+/* die-cut lettering, back layer: a thick white border laid around the glyphs, lifted off the sheet.
+   The clean ink letters sit on top in a second layer (see .hero__word-fill). */
+.diecut {
+  color: var(--white);
+  -webkit-text-stroke: 0.2em var(--white);
+  paint-order: stroke fill;
+  filter: drop-shadow(0 0.035em 0.04em rgb(74 38 6 / 0.45)) drop-shadow(0 0.012em 0 rgb(74 38 6 / 0.35));
+}
+.diecut .ink { color: var(--ink); }
+.diecut[data-text] { color: var(--white); }
+
+/* ---------- stickers ---------- */
+.sticker {
+  --r: 0deg;
+  position: relative;
+  background: var(--paper);
+  border-radius: var(--r-sticker);
+  box-shadow:
+    0 0 0 var(--die) var(--white),
+    0 0 0 calc(var(--die) + var(--edge)) var(--ink),
+    var(--lift);
+  rotate: var(--r);
+  transition: rotate 0.6s var(--ease-out), translate 0.6s var(--ease-out), box-shadow 0.6s var(--ease-out), scale 0.6s var(--ease-out);
+}
+.sticker--peel:hover { translate: 0 -6px; rotate: calc(var(--r) * 0.4); box-shadow: 0 0 0 var(--die) var(--white), 0 0 0 calc(var(--die) + var(--edge)) var(--ink), var(--lift-hi); }
+
+/* a lifted corner, bottom-right: backing paper showing on the underside of the peel */
+.sticker--peel::after {
+  content: '';
+  position: absolute;
+  right: calc(-1 * var(--die)); bottom: calc(-1 * var(--die));
+  width: 46px; height: 46px;
+  border-bottom-right-radius: var(--r-sticker);
+  transform: scale(0); transform-origin: 100% 100%;
+  background: linear-gradient(135deg, var(--white) 0 46%, #e9e4d0 50%, var(--backing-deep) 51% 100%);
+  box-shadow: -6px -6px 12px -6px rgb(74 38 6 / 0.45);
+  transition: transform 0.5s var(--ease-out);
+  pointer-events: none;
+}
+.sticker--peel:hover::after { transform: scale(1); }
+
+/* the shape a sticker left behind on the sheet */
+.slit {
+  position: absolute; pointer-events: none;
+  border: 2px dashed rgb(90 52 16 / 0.32);
+  border-radius: var(--r-sticker);
+}
+
+/* ---------- keycaps ---------- */
+.keycap {
+  --cap: var(--key-mod);
+  display: inline-flex; align-items: center; gap: 0.6em;
+  min-height: 52px; padding: 0 1.15em;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  background: var(--cap);
+  color: var(--ink);
+  font-family: var(--f-display);
+  font-weight: 700;
+  font-variation-settings: 'opsz' 24, 'wdth' 95;
+  font-size: 1.05rem;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: 0 5px 0 0 var(--ink), 0 12px 18px -8px rgb(74 38 6 / 0.5);
+  translate: 0 0;
+  transition: translate 0.18s var(--ease-out), box-shadow 0.18s var(--ease-out), background 0.2s;
+  user-select: none;
+}
+.keycap:hover { translate: 0 2px; box-shadow: 0 3px 0 0 var(--ink), 0 8px 14px -8px rgb(74 38 6 / 0.5); }
+.keycap:active { translate: 0 5px; box-shadow: 0 0 0 0 var(--ink), 0 3px 6px -4px rgb(74 38 6 / 0.5); }
+.keycap--accent { --cap: var(--paper); }
+.keycap--alpha { --cap: var(--key-alpha); }
+.keycap--dark { --cap: var(--case); color: var(--case-ink); }
+.keycap svg { width: 1.1em; height: 1.1em; flex: none; }
+
+/* install command: a long space-bar keycap you can copy */
+.cmd {
+  --cap: var(--paper);
+  font-family: var(--f-mono); font-weight: 500; font-size: clamp(0.82rem, 0.9vw + 0.45rem, 1rem);
+  min-height: 60px; padding: 0 0.6em 0 1.1em; gap: 1em;
+  max-width: 100%;
+}
+.cmd .cmd__text { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cmd .cmd__text::before { content: '$ '; color: var(--ink-2); }
+.cmd .cmd__copy {
+  display: inline-flex; align-items: center; gap: 0.4em;
+  font-family: var(--f-display); font-weight: 700; font-size: 0.85rem;
+  padding: 0.45em 0.8em; border-radius: 9px; background: var(--ink); color: var(--paper);
+  white-space: nowrap;
+}
+
+/* ---------- sheets ---------- */
+.sheet { position: relative; padding-block: clamp(96px, 14vw, 200px); }
+.sheet--case {
+  background: var(--case); color: var(--case-ink);
+  border-radius: clamp(28px, 4vw, 56px);
+  margin-inline: clamp(8px, 1.6vw, 24px);
+  box-shadow: 0 0 0 var(--die) var(--white), 0 0 0 calc(var(--die) + var(--edge)) var(--ink), var(--lift);
+}
+.sheet--case p { color: var(--case-ink-2); }
+
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}

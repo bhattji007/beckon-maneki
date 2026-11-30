@@ -1,0 +1,15 @@
+{
+  // Static Astro build served as Worker assets, like the earlier beckon.shubham.club site.
+  // Build, then deploy from this directory:  npm run build && npx wrangler deploy
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "beckon-maneki-site",
+  "compatibility_date": "2025-10-01",
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+  "routes": [
+    { "pattern": "maneki.shubham.club", "custom_domain": true }
+  ]
+}

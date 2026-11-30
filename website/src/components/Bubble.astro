@@ -1,0 +1,95 @@
+---
+/* The app's real speech bubble (app/Sources/Beckon/ToastStackView.swift), rebuilt in HTML.
+   Content is swapped by the page script; this is the permission layout it starts with. */
+interface Props { id: string; tail?: 'br' | 'bl' | 'b' ; project?: string; host?: string; coat?: string }
+const { id, tail = 'br', project = 'storefront', host = 'Warp', coat = '#141414' } = Astro.props;
+---
+<div class={`bubble bubble--tail-${tail}`} id={id} role="group" aria-label="Beckon card" data-state="hidden" style={`--paw:${coat}`}>
+  <div class="bubble__body">
+    <header class="bubble__head">
+      <svg class="bubble__paw" viewBox="0 0 24 24" aria-hidden="true"><g fill="var(--paw)" stroke="#1a1a1a" stroke-width="1.2"><ellipse cx="12" cy="16" rx="4.6" ry="3.8"/><ellipse cx="5.6" cy="10.6" rx="1.9" ry="2.5"/><ellipse cx="9.4" cy="6.6" rx="1.9" ry="2.6"/><ellipse cx="14.6" cy="6.6" rx="1.9" ry="2.6"/><ellipse cx="18.4" cy="10.6" rx="1.9" ry="2.5"/></g></svg>
+      <b data-slot="project">{project}</b><span aria-hidden="true">·</span><span class="bubble__host"><i data-slot="hostcode">W</i><span data-slot="host">{host}</span></span>
+      <span class="bubble__time">now</span>
+    </header>
+    <div class="bubble__content" data-slot="content">
+      <p class="bubble__title">Run a shell command</p>
+      <code class="bubble__code">npm test -- --watch=false</code>
+      <div class="bubble__actions">
+        <button class="bkey bkey--primary" data-act="allow">Allow <svg class="ret" viewBox="0 0 64 64" aria-hidden="true"><path d="M46 14V34H18M27 25l-9 9 9 9" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button class="bkey" data-act="always">Always <small>test</small></button>
+        <button class="bkey bkey--light" data-act="deny">Deny</button>
+      </div>
+    </div>
+    <footer class="bubble__foot"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="#1a1a1a"><ellipse cx="12" cy="16" rx="4.6" ry="3.8"/><ellipse cx="5.6" cy="10.6" rx="1.9" ry="2.5"/><ellipse cx="9.4" cy="6.6" rx="1.9" ry="2.6"/><ellipse cx="14.6" cy="6.6" rx="1.9" ry="2.6"/><ellipse cx="18.4" cy="10.6" rx="1.9" ry="2.5"/></g></svg><b>⌥Space</b> to use keys</footer>
+  </div>
+  <svg class="bubble__tail" viewBox="0 0 44 26" aria-hidden="true"><path d="M2 1 C 12 6, 16 18, 22 24 Q 26 26, 28 21 C 30 12, 34 6, 42 1" fill="#fffdf0" stroke="#1a1a1a" stroke-width="2.5" stroke-linejoin="round"/><rect x="0" y="0" width="44" height="2.6" fill="#fffdf0"/></svg>
+</div>
+
+<style is:global>
+  .bubble {
+    position: absolute;
+    width: min(400px, 86vw);
+    font-family: ui-rounded, 'SF Pro Rounded', var(--f-body), system-ui, sans-serif;
+    color: var(--ink);
+    transform-origin: var(--origin, 85% 110%);
+    filter: drop-shadow(0 4px 0 var(--ink)) drop-shadow(0 16px 18px rgb(74 38 6 / 0.28));
+    z-index: 5;
+  }
+  .bubble[data-state='hidden'] { visibility: hidden; }
+  .bubble__body {
+    background: var(--paper);
+    border: 2.5px solid var(--ink);
+    border-radius: 20px;
+    overflow: hidden;
+  }
+  .bubble__head { display: flex; align-items: center; gap: 7px; padding: 14px 16px 0; font-size: 13px; color: var(--ink-2); font-weight: 600; }
+  .bubble__head b { color: var(--ink); font-weight: 700; }
+  .bubble__paw { width: 15px; height: 15px; }
+  .bubble__host { display: inline-flex; align-items: center; gap: 5px; }
+  .bubble__host i { font: 600 8px/14px var(--f-mono); font-style: normal; width: 15px; height: 15px; text-align: center; border-radius: 4px; background: rgb(26 26 26 / 0.1); color: var(--ink); }
+  .bubble__time { margin-left: auto; font-family: var(--f-mono); font-size: 11.5px; }
+  .bubble__content { padding: 10px 16px 16px; display: grid; gap: 10px; }
+  .bubble__title { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
+  .bubble__code { font-family: var(--f-mono); font-size: 14px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+  .bubble__actions { display: flex; flex-wrap: wrap; gap: 7px; padding-bottom: 3px; }
+  .bubble__foot { display: flex; align-items: center; gap: 9px; padding: 10px 16px; font-size: 12.5px; color: var(--ink-2); background: rgb(222 219 199 / 0.5); border-top: 1px solid rgb(26 26 26 / 0.16); font-weight: 600; }
+  .bubble__foot svg { width: 13px; height: 13px; }
+  .bubble__foot b { color: var(--ink); }
+  .bubble__tail { position: absolute; width: 44px; height: 26px; top: calc(100% - 2.6px); }
+  .bubble--tail-br .bubble__tail { right: 18%; }
+  .bubble--tail-bl .bubble__tail { left: 18%; transform: scaleX(-1); }
+  .bubble--tail-b .bubble__tail { left: calc(50% - 22px); }
+
+  .bubble .bkey {
+    --c: var(--key-mod);
+    position: relative;
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 32px; padding: 0 12px;
+    border: 1.8px solid var(--ink); border-radius: 9px;
+    background: var(--c);
+    font: 700 14px/1 ui-rounded, 'SF Pro Rounded', var(--f-body), system-ui, sans-serif;
+    cursor: pointer;
+    box-shadow: 0 3px 0 var(--ink);
+    transition: translate 0.15s var(--ease-out), box-shadow 0.15s var(--ease-out), background 0.15s;
+  }
+  .bubble .bkey .ret { width: 14px; height: 14px; }
+  .bubble .bkey small { font: 500 11.5px var(--f-mono); color: var(--ink-2); }
+  .bubble .bkey:hover { translate: 0 1.5px; box-shadow: 0 1.5px 0 var(--ink); background: var(--key-alpha); }
+  .bubble .bkey:active { translate: 0 3px; box-shadow: 0 0 0 var(--ink); }
+  .bubble .bkey--primary { --c: var(--backing); }
+  .bubble .bkey--primary:hover { background: #f0b66f; }
+  .bubble .bkey--light { --c: var(--key-alpha); }
+  .bubble .bkey--light:hover { background: #f6d6d0; color: var(--deny); }
+  .bubble .bopt {
+    display: grid; grid-template-columns: 18px 1fr; gap: 2px 10px; text-align: left;
+    padding: 9px 12px; border-radius: 10px; border: 1.5px solid rgb(26 26 26 / 0.22);
+    background: var(--key-alpha); cursor: pointer; font: inherit; color: inherit;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .bubble .bopt:hover { background: rgb(234 167 90 / 0.18); border-color: var(--ink); }
+  .bubble .bopt i { font: 500 11.5px/20px var(--f-mono); font-style: normal; color: var(--ink-2); grid-row: span 2; }
+  .bubble .bopt b { font-size: 14.5px; }
+  .bubble .bopt span { font-size: 13px; color: var(--ink-2); }
+  .bubble .bsent { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; }
+  .bubble .bsent svg { width: 18px; height: 18px; }
+</style>

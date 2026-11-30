@@ -1,0 +1,380 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import Bubble from '../components/Bubble.astro';
+
+const repo = 'https://github.com/bhattji007/beckon-maneki';
+const install = 'git clone https://github.com/bhattji007/beckon-maneki && cd beckon-maneki && ./install.sh';
+const hookSnippet = `"PermissionRequest": [{ "matcher": "", "hooks": [{
+  "type": "command", "timeout": 600,
+  "command": "[ -x \\"$HOME/.beckon/bin/beckon-hook\\" ] &&
+    \\"$HOME/.beckon/bin/beckon-hook\\" || true"
+}]}]`;
+const hosts = ['Warp', 'Ghostty', 'iTerm2', 'Terminal', 'kitty', 'WezTerm', 'tmux', 'VS Code', 'Cursor', 'Windsurf', 'JetBrains', 'Claude Desktop'];
+const kittens = [
+  { id: 'payments-api', label: 'payments-api' },
+  { id: 'docs-site', label: 'docs-site' },
+  { id: 'ios-app', label: 'ios-app' },
+  { id: 'infra', label: 'infra' },
+];
+---
+<Base title="Beckon — a cat for Claude Code" description="Maneki sits on your Mac and types when you type. When a Claude Code session needs you, she beckons, and you answer right there. Every other session is a kitten hiding behind her.">
+  <header class="nav wrap" data-nav>
+    <a class="nav__brand" href="#top" aria-label="Beckon, home">
+      <span class="nav__mark"><Icon name="paw" /></span>
+      <span>Beckon</span>
+    </a>
+    <nav aria-label="Sections">
+      <ul>
+        <li><a href="#beckons">How she works</a></li>
+        <li><a href="#kittens">Kittens</a></li>
+        <li><a href="#promise">The promise</a></li>
+        <li><a href="#home" class="nav__cta">Get Maneki</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main">
+    <!-- 1. Hero: the sheet, the wordmark sticker, the live cat sticker, a real card -->
+    <section class="hero" id="top" aria-labelledby="hero-title">
+      <span class="slit" style="left:4%;top:16%;width:22vw;height:14vw;rotate:-6deg" aria-hidden="true"></span>
+      <span class="slit" style="right:6%;bottom:8%;width:12vw;height:12vw;border-radius:50%" aria-hidden="true"></span>
+      <span class="slit" style="left:38%;bottom:4%;width:18vw;height:7vw;rotate:3deg" aria-hidden="true"></span>
+
+      <div class="hero__grid wrap">
+        <div class="hero__copy">
+          <h1 id="hero-title" class="hero__word display" data-slap><span class="diecut" data-text="Beckon" aria-hidden="true">Beckon</span><span class="hero__word-fill">Beckon</span></h1>
+          <p class="hero__lede lede" data-rise>
+            A cat for Claude Code. <strong>Maneki</strong> sits on your Mac and types when you type.
+            When a session needs you, she raises her paw and beckons, and you answer right there.
+          </p>
+          <div class="hero__actions" data-rise>
+            <button class="keycap cmd" data-copy={install} aria-label="Copy the install command">
+              <span class="cmd__text">{install}</span>
+              <span class="cmd__copy" data-copy-label><Icon name="copy" /> Copy</span>
+            </button>
+            <a class="keycap keycap--alpha" href={repo}><Icon name="github" /> Source on GitHub</a>
+          </div>
+          <p class="hero__meta" data-rise>Free and open source · macOS 14+ · native Swift, no Electron</p>
+        </div>
+
+        <div class="hero__stage" data-stage>
+          <div class="hero__cat cat-sticker">
+            <canvas id="maneki-hero" aria-label="Maneki, a black cat at a small keyboard. She types along with your keys and follows your cursor." role="img"></canvas>
+          </div>
+          <Bubble id="bubble-hero" tail="br" />
+          <p class="hero__try sticker" style="--r:-5deg" aria-hidden="true">
+            <Icon name="keyboard" /> Type anything. She types with you.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. The beckon: a pinned story told by peeling stickers -->
+    <section class="beckons" id="beckons" aria-labelledby="beckons-title">
+      <div class="beckons__pin wrap">
+        <div class="beckons__text">
+          <h2 id="beckons-title" class="h2">You switched away. Claude needed you.</h2>
+          <ol class="beats" data-beats>
+            <li class="beat sticker" style="--r:-2deg" data-beat="0">
+              <h3 class="h3">Claude works. You wander off.</h3>
+              <p>Docs, a browser, a fullscreen app. The terminal is three windows back.</p>
+            </li>
+            <li class="beat sticker" style="--r:1.5deg" data-beat="1">
+              <h3 class="h3">A prompt appears. Maneki beckons.</h3>
+              <p>She raises her paw and waves, and the question pops up beside her in a bubble, on top of whatever you're doing, even fullscreen.</p>
+            </li>
+            <li class="beat sticker" style="--r:-1deg" data-beat="2">
+              <h3 class="h3">You answer. Claude carries on.</h3>
+              <p>Allow, Always, Deny, pick an option or type a reply. Focus goes straight back to what you were doing. <span class="mono">⌥Space</span> does it from the keyboard.</p>
+            </li>
+          </ol>
+        </div>
+
+        <div class="beckons__stage" aria-hidden="true">
+          <div class="term sticker" style="--r:2deg">
+            <div class="term__bar"><i></i><i></i><i></i><span>claude — ~/code/payments-api</span></div>
+            <pre class="term__body" data-term></pre>
+          </div>
+          <div class="beckons__cat cat-sticker"><canvas id="maneki-story"></canvas></div>
+          <Bubble id="bubble-story" tail="br" project="payments-api" />
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Kittens -->
+    <section class="kittens" id="kittens" aria-labelledby="kittens-title">
+      <div class="wrap kittens__grid">
+        <div class="kittens__copy">
+          <h2 id="kittens-title" class="h2">Five sessions. Still one cat.</h2>
+          <p class="lede">The session you last typed into is Maneki. Every other session is a kitten hiding behind her, only its ear tips showing.</p>
+          <p>When a kitten's session needs you, it peeks out and waves, with its project name. When it finishes, it pops up happy for a moment. Then it hides again. More sessions never means more screen.</p>
+          <div class="kittens__keys" role="group" aria-label="Make a kitten's session ask for you">
+            {kittens.map((k) => (
+              <button class="keycap keycap--alpha" data-kitten={k.id} aria-pressed="false">
+                <span class="kdot" data-kdot={k.id}></span>{k.label}
+              </button>
+            ))}
+          </div>
+          <p class="kittens__hint"><Icon name="curl" /> Press a session to make it ask. Hover over Maneki to call them all out.</p>
+        </div>
+        <div class="kittens__stage" data-kitten-stage>
+          <div class="kittens__cat cat-sticker"><canvas id="maneki-kittens" aria-label="Maneki with kittens peeking out from behind her." role="img"></canvas></div>
+        </div>
+      </div>
+      <ul class="legend wrap" aria-label="What the kittens do">
+        <li class="sticker" style="--r:-2deg"><b>Hiding</b><span>Ear tips only. Its session is working, or idle.</span></li>
+        <li class="sticker" style="--r:1.2deg"><b>Peeking, waving</b><span>Its session needs you. Its card is the one in the bubble.</span></li>
+        <li class="sticker" style="--r:-0.8deg"><b>Happy peek</b><span>Its session just finished a turn.</span></li>
+      </ul>
+    </section>
+
+    <!-- 4. How it works: one continuous hook line -->
+    <section class="how" aria-labelledby="how-title">
+      <div class="wrap">
+        <h2 id="how-title" class="h2 how__title">One hook, one socket, one cat.</h2>
+        <div class="how__track">
+          <svg class="how__line" viewBox="0 0 1200 720" preserveAspectRatio="none" aria-hidden="true">
+            <path data-hookline d="M 90 90 C 420 60, 520 220, 760 170 S 1150 150, 1100 360 S 640 420, 420 470 S 80 560, 160 650 S 760 700, 1110 640" />
+          </svg>
+          <ol class="how__nodes">
+            <li class="node sticker sticker--peel" style="--r:-3deg;--x:2%;--y:2%">
+              <h3 class="h3">Claude Code asks</h3>
+              <p>A permission prompt, an <span class="mono">AskUserQuestion</span>, or a finished turn fires a hook.</p>
+            </li>
+            <li class="node sticker sticker--peel" style="--r:2deg;--x:56%;--y:6%">
+              <h3 class="h3">beckon-hook, about a millisecond</h3>
+              <p>A tiny C shim hands the event to Beckon over a local socket. Only real questions wait for you; everything else is send-and-exit.</p>
+            </li>
+            <li class="node sticker sticker--peel" style="--r:-1.5deg;--x:30%;--y:44%">
+              <h3 class="h3">Maneki beckons</h3>
+              <p>Beckon works out which session asked. If it's yours, Maneki waves; if it's another, its kitten peeks out.</p>
+            </li>
+            <li class="node sticker sticker--peel" style="--r:2.5deg;--x:62%;--y:70%">
+              <h3 class="h3">You answer, Claude continues</h3>
+              <p>Your click goes back through the hook as Claude Code's own decision. Your answers never leave your Mac.</p>
+            </li>
+          </ol>
+          <figure class="how__code sticker" style="--r:-2deg">
+            <figcaption>What Install adds to <span class="mono">~/.claude/settings.json</span></figcaption>
+<pre><code>{hookSnippet}</code></pre>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. The promise, on the dark keyboard-case sheet -->
+    <section class="sheet sheet--case promise" id="promise" aria-labelledby="promise-title">
+      <div class="wrap promise__grid">
+        <div>
+          <h2 id="promise-title" class="h2">She never makes Claude Code worse.</h2>
+          <p class="lede">If Beckon isn't running, the hook exits in about a millisecond and Claude Code shows its own prompt, exactly as before.</p>
+        </div>
+        <ul class="promise__list">
+          <li><span class="cap">1</span><div><b>Your hooks stay yours.</b><p>Install adds Beckon's entries next to yours, saves a backup to <span class="mono">~/.beckon/backups</span>, and Remove takes out only Beckon's own lines.</p></div></li>
+          <li><span class="cap">2</span><div><b>Clicks pass through.</b><p>Everywhere except the cats themselves, so the app underneath (and Claude's computer use) keeps working.</p></div></li>
+          <li><span class="cap">3</span><div><b>No ghost kittens.</b><p>A session leaves when its <span class="mono">claude</span> process exits, even if the window was closed or it crashed.</p></div></li>
+          <li><span class="cap">4</span><div><b>Plain about permissions.</b><p>Input Monitoring lets Maneki mirror your typing; turn it off and she still beckons. Screen Recording is only for "dance to music", and that's off by default.</p></div></li>
+          <li><span class="cap">5</span><div><b>Local only.</b><p>A Unix socket in your home folder, same-user only. No account and no telemetry; the only thing Beckon fetches is the latest version number, to tell you about updates.</p></div></li>
+        </ul>
+      </div>
+      <div class="hosts" aria-label="Works with">
+        <div class="hosts__row" data-marquee>
+          {[...hosts, ...hosts].map((h, i) => <span class="keycap keycap--dark" aria-hidden={i >= hosts.length ? 'true' : undefined}>{h}</span>)}
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. Coats -->
+    <section class="coats" aria-labelledby="coats-title">
+      <div class="wrap coats__grid">
+        <div class="coats__copy">
+          <h2 id="coats-title" class="h2">Pick her coat.</h2>
+          <p>Maneki comes in thirteen coats. Each kitten takes one that stands out against hers, so you can tell them apart at a glance.</p>
+          <div class="coats__row" role="radiogroup" aria-label="Maneki's coat" data-coats></div>
+        </div>
+        <div class="coats__stage" data-coat-stage>
+          <div class="coats__cat cat-sticker"><canvas id="maneki-coats" aria-label="Maneki wearing the coat you picked." role="img"></canvas></div>
+          <p class="coats__name sticker" style="--r:4deg" aria-live="polite" data-coat-name>Tuxedo</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. Install -->
+    <section class="home" id="home" aria-labelledby="home-title">
+      <div class="wrap home__inner sticker" style="--r:-1deg">
+        <h2 id="home-title" class="display home__title">Bring Maneki home.</h2>
+        <p class="lede">Clone it, run one script. It builds the app with Xcode's Command Line Tools, puts it in Applications and opens it. Then click <b>Install hooks</b>.</p>
+        <div class="hero__actions">
+          <button class="keycap cmd" data-copy={install} aria-label="Copy the install command">
+            <span class="cmd__text">{install}</span>
+            <span class="cmd__copy" data-copy-label><Icon name="copy" /> Copy</span>
+          </button>
+          <a class="keycap keycap--alpha" href={repo}><Icon name="github" /> Source on GitHub</a>
+        </div>
+        <p class="home__req">Needs macOS 14 or later, Claude Code, and Xcode Command Line Tools (<span class="mono">xcode-select --install</span>). Signed downloads are on the way.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot wrap">
+    <p><b>Beckon</b> with Maneki. MIT licensed. Made for people who run more Claude Code sessions than they can watch.</p>
+    <p><a href={repo}>GitHub</a> · <a href={`${repo}/blob/main/docs/SPEC.md`}>How it works, in detail</a> · <a href={`${repo}/blob/main/CHANGELOG.md`}>Changelog</a></p>
+  </footer>
+
+  <script>
+    import './../scripts/main.ts';
+  </script>
+</Base>
+
+<style>
+  /* ---------- nav ---------- */
+  .nav { position: relative; z-index: 20; display: flex; align-items: center; justify-content: space-between; padding-top: 22px; }
+  .nav__brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font: 800 1.35rem/1 var(--f-display); letter-spacing: -0.03em; }
+  .nav__mark { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--ink); color: var(--backing); }
+  .nav__mark :global(svg) { width: 24px; height: 24px; fill: currentColor; stroke: none; }
+  .nav ul { display: flex; gap: clamp(14px, 2.4vw, 34px); align-items: center; list-style: none; margin: 0; padding: 0; font-weight: 600; }
+  .nav a { text-decoration: none; }
+  .nav ul a:not(.nav__cta) { background: linear-gradient(currentColor 0 0) 0 100% / 0 2px no-repeat; transition: background-size 0.4s var(--ease-out); padding-bottom: 2px; }
+  .nav ul a:not(.nav__cta):hover { background-size: 100% 2px; }
+  .nav__cta { padding: 10px 16px; border-radius: 12px; background: var(--ink); color: var(--paper); }
+  @media (max-width: 760px) { .nav li:not(:last-child) { display: none; } }
+
+  /* ---------- hero ---------- */
+  .hero { position: relative; min-height: min(100svh, 1000px); padding-block: clamp(28px, 5vw, 64px) clamp(64px, 8vw, 120px); }
+  .hero__grid { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); padding-top: clamp(12px, 3vw, 48px); align-items: center; gap: clamp(24px, 4vw, 64px); }
+  /* the wordmark is a die-cut sticker: a stroked back layer (white border + ink edge) under a clean fill layer,
+     so overlapping glyph contours never show stroke lines inside the letters */
+  .hero__word { position: relative; display: inline-grid; font-size: clamp(4.6rem, 12.2vw, 12.5rem); rotate: -4deg; margin: 0 0 0.16em -0.02em; transform-origin: 20% 80%; }
+  .hero__word > span { grid-area: 1 / 1; }
+  .hero__word-fill { position: relative; z-index: 1; color: var(--ink); -webkit-text-stroke: 0.025em var(--ink); }
+  .hero__lede { max-width: 30ch; }
+  .hero__lede strong { font-weight: 700; }
+  .hero__actions { display: flex; flex-wrap: wrap; gap: 14px 16px; margin-top: 30px; align-items: center; }
+  .hero__actions .cmd { width: min(100%, 560px); }
+  .hero__meta { margin-top: 22px; font-size: 0.92rem; font-weight: 600; color: var(--backing-ink); }
+  .hero__stage { position: relative; aspect-ratio: 630 / 625; width: 100%; max-width: 640px; justify-self: end; }
+  .hero__cat { position: absolute; inset: 0; }
+  .hero__cat canvas { width: 100%; height: 100%; }
+  .hero__stage :global(#bubble-hero) { right: 55%; bottom: 62%; --origin: 82% 115%; }
+  .hero__try { position: absolute; left: -2%; bottom: -2%; display: inline-flex; align-items: center; gap: 10px; padding: 12px 18px; margin: 0; font-weight: 700; font-size: 0.95rem; --r-sticker: 16px; }
+  .hero__try :global(svg) { width: 20px; height: 20px; }
+
+  /* the live cats are die-cut stickers: the contour is drawn inside the canvas (see maneki `sticker` option) */
+
+  @media (max-width: 900px) {
+    .hero__grid { grid-template-columns: minmax(0, 1fr); }
+    .hero__stage { justify-self: center; width: min(92vw, 520px); margin-top: 210px; }
+    .hero__stage :global(#bubble-hero) { left: 0; right: auto; bottom: 74%; width: min(360px, 100%); }
+    .hero__try { left: 0; bottom: -8%; }
+  }
+
+  /* ---------- beckons ---------- */
+  .beckons { position: relative; padding-block: clamp(80px, 10vw, 140px); }
+  .beckons__pin { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: clamp(28px, 5vw, 80px); align-items: center; min-height: 100svh; }
+  .beckons__text .h2 { margin-bottom: 40px; max-width: 12ch; }
+  .beats { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; }
+  .beat { padding: 22px 26px; --r-sticker: 22px; transition: opacity 0.5s var(--ease-out), scale 0.5s var(--ease-out), rotate 0.6s var(--ease-out), box-shadow 0.5s; }
+  .beat p { margin: 8px 0 0; color: var(--ink-2); }
+  .beats[data-active] .beat:not(.is-active) { opacity: 0.42; scale: 0.97; box-shadow: 0 0 0 var(--die) var(--white), 0 0 0 calc(var(--die) + var(--edge)) var(--ink), var(--rest); }
+  .beats[data-active] .beat.is-active { scale: 1.02; }
+  .beckons__stage { position: relative; aspect-ratio: 1 / 0.92; }
+  .term { position: absolute; left: 0; top: 4%; width: 74%; background: var(--case); color: var(--case-ink); --r-sticker: 22px; overflow: hidden; }
+  .term__bar { display: flex; align-items: center; gap: 7px; padding: 12px 14px; border-bottom: 1px solid #3a393a; font: 600 12px var(--f-mono); color: var(--case-ink-2); }
+  .term__bar i { width: 11px; height: 11px; border-radius: 50%; background: #3a393a; }
+  .term__bar span { margin-left: 8px; }
+  .term__body { margin: 0; padding: 16px 18px 22px; min-height: 280px; font: 500 13.5px/1.7 var(--f-mono); white-space: pre-wrap; color: var(--case-ink-2); }
+  .term__body :global(b) { color: var(--case-ink); font-weight: 600; }
+  .term__body :global(.ok) { color: #9fd08a; }
+  .term__body :global(.wait) { color: var(--backing); }
+  .beckons__cat { position: absolute; right: -2%; bottom: -4%; width: 56%; aspect-ratio: 630 / 625; }
+  .beckons__cat canvas { width: 100%; height: 100%; }
+  .beckons__stage :global(#bubble-story) { right: 20%; bottom: 47%; --origin: 80% 115%; width: min(360px, 80vw); }
+  @media (max-width: 900px) {
+    .beckons__pin { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+    .beckons__stage { margin-top: 150px; }
+    .term { width: 92%; }
+    .beckons__stage :global(#bubble-story) { left: 0; right: auto; bottom: 62%; width: min(330px, 100%); }
+  }
+
+  /* ---------- kittens ---------- */
+  .kittens { position: relative; padding-block: clamp(80px, 11vw, 160px) clamp(60px, 8vw, 120px); }
+  .kittens__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 80px); align-items: center; }
+  .kittens__copy .h2 { max-width: 10ch; margin-bottom: 26px; }
+  .kittens__copy p:not(.lede) { color: var(--backing-ink); font-weight: 500; }
+  .kittens__keys { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 28px; }
+  .kittens__keys .keycap[aria-pressed='true'] { --cap: var(--paper); translate: 0 4px; box-shadow: 0 1px 0 0 var(--ink), 0 4px 8px -6px rgb(74 38 6 / 0.5); }
+  .kdot { width: 12px; height: 12px; border-radius: 50%; background: var(--kd, #888); border: 1.5px solid var(--ink); }
+  .kittens__hint { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 0.95rem; color: var(--backing-ink); }
+  .kittens__hint :global(svg) { width: 22px; height: 22px; flex: none; }
+  .kittens__stage { position: relative; aspect-ratio: 630 / 625; width: 100%; max-width: 620px; justify-self: center; }
+  .kittens__cat { position: absolute; inset: 0; }
+  .kittens__cat canvas { width: 100%; height: 100%; }
+  .legend { list-style: none; padding: 0; margin-top: clamp(48px, 7vw, 96px); display: flex; flex-wrap: wrap; gap: 26px; }
+  .legend li { flex: 1 1 240px; padding: 18px 22px; display: grid; gap: 4px; --r-sticker: 20px; }
+  .legend b { font: 700 1.15rem/1.1 var(--f-display); letter-spacing: -0.02em; }
+  .legend span { color: var(--ink-2); font-size: 0.95rem; }
+  @media (max-width: 900px) { .kittens__grid { grid-template-columns: minmax(0, 1fr); } }
+
+  /* ---------- how ---------- */
+  .how { padding-block: clamp(80px, 10vw, 150px); }
+  .how__title { max-width: 14ch; }
+  .how__track { position: relative; margin-top: clamp(40px, 6vw, 80px); min-height: 820px; }
+  .how__line { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .how__line path { fill: none; stroke: var(--ink); stroke-width: 3.5; stroke-linecap: round; stroke-dasharray: 1 0; vector-effect: non-scaling-stroke; }
+  .how__nodes { list-style: none; margin: 0; padding: 0; }
+  .node { position: absolute; left: var(--x); top: var(--y); width: min(330px, 36%); padding: 22px 24px; --r-sticker: 24px; }
+  .node p { margin: 8px 0 0; color: var(--ink-2); font-size: 0.98rem; }
+  .how__code { position: absolute; left: 0; bottom: 0; width: min(520px, 46%); margin: 0; padding: 20px 22px; background: var(--case); color: var(--case-ink); --r-sticker: 22px; }
+  .how__code figcaption { font-weight: 600; font-size: 0.9rem; color: var(--case-ink-2); margin-bottom: 10px; }
+  .how__code pre { margin: 0; overflow-x: auto; font: 500 13px/1.6 var(--f-mono); }
+  @media (max-width: 900px) {
+    .how__track { min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+    .how__track > * { min-width: 0; }
+    .how__line { display: none; }
+    .how__nodes { display: grid; gap: 28px; }
+    .node, .how__code { position: relative; left: auto; top: auto; bottom: auto; width: 100%; }
+  }
+
+  /* ---------- promise ---------- */
+  .promise { padding-block: clamp(80px, 9vw, 140px) clamp(56px, 7vw, 100px); }
+  .promise__grid { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: clamp(32px, 6vw, 100px); align-items: start; }
+  .promise .h2 { max-width: 11ch; margin-bottom: 26px; color: var(--case-ink); }
+  .promise .lede { color: var(--case-ink); opacity: 0.86; }
+  .promise__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+  .promise__list li { display: grid; grid-template-columns: 52px 1fr; gap: 18px; padding: 24px 0; border-top: 1px solid #3d3b3d; }
+  .promise__list li:last-child { border-bottom: 1px solid #3d3b3d; }
+  .promise__list b { font: 700 1.25rem/1.15 var(--f-display); letter-spacing: -0.02em; color: var(--case-ink); }
+  .promise__list p { margin: 6px 0 0; }
+  .cap { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 12px; background: var(--key-mod); color: var(--ink); font: 700 1.05rem var(--f-mono); box-shadow: 0 4px 0 #0c0b0c; border: 1.5px solid #0c0b0c; }
+  .hosts { margin-top: clamp(64px, 8vw, 110px); overflow: hidden; mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+  .hosts__row { display: flex; gap: 16px; width: max-content; padding-block: 8px 14px; }
+  .hosts .keycap { box-shadow: 0 5px 0 0 #0c0b0c; border-color: #4a484a; cursor: default; }
+  @media (max-width: 900px) { .promise__grid { grid-template-columns: minmax(0, 1fr); } }
+
+  /* ---------- coats ---------- */
+  .coats { padding-block: clamp(90px, 12vw, 170px) clamp(40px, 6vw, 80px); }
+  .coats__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr); gap: clamp(28px, 5vw, 80px); align-items: center; }
+  .coats__copy .h2 { margin-bottom: 22px; }
+  .coats__copy > p { margin: 0; color: var(--backing-ink); font-weight: 500; }
+  .coats__row { display: flex; flex-wrap: wrap; gap: 20px 18px; margin-top: 36px; }
+  .coats__stage { position: relative; aspect-ratio: 630 / 625; width: 100%; max-width: 560px; justify-self: center; }
+  .coats__cat { position: absolute; inset: 0; }
+  .coats__cat canvas { width: 100%; height: 100%; }
+  .coats__name { position: absolute; left: 4%; top: 6%; margin: 0; padding: 10px 18px; --r-sticker: 16px; font: 800 1.25rem/1 var(--f-display); letter-spacing: -0.02em; }
+  .coats__row :global(.coat) { display: grid; justify-items: center; gap: 12px; padding: 0; border: 0; background: none; cursor: pointer; font: 700 0.95rem var(--f-display); }
+  .coats__row :global(.coat i) { width: 64px; height: 64px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 6px #fff, 0 0 0 7.5px var(--ink), var(--lift); transition: translate 0.4s var(--ease-out), box-shadow 0.4s var(--ease-out); }
+  .coats__row :global(.coat:hover i) { translate: 0 -5px; box-shadow: 0 0 0 6px #fff, 0 0 0 7.5px var(--ink), var(--lift-hi); }
+  .coats__row :global(.coat[aria-checked='true'] i) { box-shadow: 0 0 0 6px #fff, 0 0 0 9px var(--ink), 0 0 0 13px var(--paper), var(--lift); }
+  @media (max-width: 900px) { .coats__grid { grid-template-columns: minmax(0, 1fr); } }
+
+  /* ---------- install ---------- */
+  .home { padding-block: clamp(60px, 8vw, 120px) clamp(90px, 12vw, 160px); }
+  .home__inner { padding: clamp(36px, 6vw, 88px); --r-sticker: clamp(28px, 4vw, 48px); }
+  .home__title { font-size: clamp(3.4rem, 9vw, 8.5rem); max-width: 9ch; margin-bottom: 26px; }
+  .home__req { margin-top: 26px; color: var(--ink-2); font-size: 0.95rem; }
+
+  /* ---------- footer ---------- */
+  .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 40px; padding-block: 0 48px; font-size: 0.92rem; font-weight: 500; color: var(--backing-ink); }
+  .foot p { margin: 0; }
+</style>

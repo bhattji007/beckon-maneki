@@ -25,3 +25,5 @@ app/Resources/brand/AppIcon.iconset/
 website/node_modules/
 website/dist/
 website/.astro/
+website/src/maneki/demo.bundle.js
+website/src/.astro/

@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maneki demo</title>
+<style>
+  :root { color-scheme: light; }
+  body { margin: 0; background: #fff; font: 14px system-ui, sans-serif; color: #222; }
+  #stage { padding: 0; }
+  canvas#cat { display: block; width: var(--w, 441px); }
+  #controls { padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  #controls input[type=text] { width: 180px; }
+  body.bare #controls { display: none; }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="cat" aria-label="Maneki the cat"></canvas></div>
+<div id="controls">
+  <select id="coat"></select>
+  <label><input type="checkbox" id="beckon"> beckon</label>
+  <select id="kits">
+    <option value="none">no kittens</option>
+    <option value="hidden">kittens hidden</option>
+    <option value="fan">kittens fanned</option>
+    <option value="wave">kitten waving</option>
+  </select>
+  <button id="content">content (2 s)</button>
+  <button id="demo">demo typing</button>
+  <input type="text" placeholder="typing here is ignored">
+</div>
+<script src="./demo.bundle.js"></script>
+<script>
+  const q = new URLSearchParams(location.search);
+  if (q.get('bare')) document.body.classList.add('bare');
+  if (q.get('w')) document.documentElement.style.setProperty('--w', q.get('w') + 'px');
+  const canvas = document.getElementById('cat');
+  const m = Maneki.mountManeki(canvas, {
+    coat: q.get('coat') || 'tuxedo',
+    reducedMotion: q.get('reduced') === '1' ? true : undefined,
+  });
+  window.maneki = m;
+
+  const coatSel = document.getElementById('coat');
+  for (const c of m.coats()) coatSel.add(new Option(c.name, c.id));
+  coatSel.value = q.get('coat') || 'tuxedo';
+  coatSel.onchange = () => m.setCoat(coatSel.value);
+
+  const beck = document.getElementById('beckon');
+  beck.checked = q.get('beckon') === '1';
+  m.setBeckoning(beck.checked);
+  beck.onchange = () => m.setBeckoning(beck.checked);
+  document.getElementById('content').onclick = () => m.setContent(2);
+
+  // Kittens: the page animates peek with the app's spring (k 140, damping 0.62).
+  const scenes = {
+    none: [],
+    hidden: [
+      { id: 'infra', coat: 'silver', slot: 0, target: 0 },
+      { id: 'ios-app', coat: 'cream', slot: 1, target: 0 },
+      { id: 'docs-site', coat: 'orangeWhite', slot: 2, target: 0 },
+      { id: 'payments-api', coat: 'grayWhite', slot: 3, target: 0 },
+    ],
+    fan: [
+      { id: 'infra', coat: 'silver', slot: 0, target: 0.8, label: true },
+      { id: 'ios-app', coat: 'cream', slot: 1, target: 0.8, label: true },
+      { id: 'docs-site', coat: 'orangeWhite', slot: 2, target: 0.8, label: true },
+      { id: 'payments-api', coat: 'grayWhite', slot: 3, target: 0.8, label: true },
+    ],
+    wave: [
+      { id: 'payments-api', coat: 'grayWhite', slot: 0, target: 0.8, label: true },
+      { id: 'docs-site', coat: 'orangeWhite', slot: 1, target: 1, label: true, waving: true },
+      { id: 'ios-app', coat: 'cream', slot: 2, target: 0.8, label: true },
+    ],
+  };
+  const kits = document.getElementById('kits');
+  kits.value = q.get('kittens') || 'none';
+  const peek = new Map(), vel = new Map();
+  let last = performance.now();
+  function tick(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const scene = scenes[kits.value] || [];
+    m.setKittens(scene.map((s) => {
+      let p = peek.get(s.id) ?? (q.get('instant') ? s.target : 0), v = vel.get(s.id) ?? 0;
+      const k = 140, damp = 2 * 0.62 * Math.sqrt(k);
+      v += (k * (s.target - p) - damp * v) * dt; p += v * dt;
+      peek.set(s.id, p); vel.set(s.id, v);
+      return { id: s.id, coat: s.coat, slot: s.slot, peek: Math.max(0, p), waving: !!s.waving, happy: false, label: s.label ? s.id : null };
+    }));
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  document.getElementById('demo').onclick = () => {
+    const codes = [0, 37, 12, 41, 6, 56, 49, 1, 38, 14];
+    codes.forEach((c, i) => {
+      setTimeout(() => m.key(c, true), 300 + i * 550);
+      setTimeout(() => m.key(c, false), 600 + i * 550);
+    });
+  };
+</script>
+</body>
+</html>
