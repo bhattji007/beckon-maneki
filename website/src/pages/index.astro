@@ -288,16 +288,22 @@ const kittens = [
   .beckons { position: relative; padding-block: clamp(80px, 10vw, 140px); }
   .beckons__pin { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: clamp(28px, 5vw, 80px); align-items: center; min-height: 100svh; padding-block: 24px; box-sizing: border-box; }
   @media (min-width: 901px) {
-    /* While pinned everything must fit one screen: the stage never grows taller than the viewport allows. */
+    /* While pinned everything must fit one screen, at any window size: the heading is sized by height as well
+       as width (and given room for three lines), and the stage never grows taller than the viewport allows. */
     .beckons__stage { width: min(100%, calc((100svh - 80px) / 0.92)); justify-self: center; }
+    .beckons__text .h2 { font-size: max(2rem, min(7svh, 4.6vw, 5.6rem)); max-width: 15ch; margin-bottom: min(36px, 3svh); }
+    .beats { gap: min(22px, 1.6svh); }
+    .beat { padding: min(22px, 1.9svh) 24px; }
   }
-  @media (min-width: 901px) and (max-height: 860px) {
-    .beckons__text .h2 { margin-bottom: 20px; font-size: clamp(2.2rem, 5.2svh, 3.4rem); }
-    .beats { gap: 12px; }
-    .beat { padding: 14px 20px; }
+  @media (min-width: 901px) and (max-height: 760px) {
     .beat p { margin-top: 4px; font-size: 0.92rem; line-height: 1.45; }
   }
+  @media (min-width: 901px) and (max-height: 640px) {
+    .beckons__text .h2 { font-size: 6svh; }
+    .beat p { font-size: 0.85rem; line-height: 1.4; }
+  }
   .beckons__text .h2 { margin-bottom: 40px; max-width: 12ch; }
+  @media (min-width: 901px) { .beckons__text .h2 { max-width: 15ch; margin-bottom: min(36px, 3svh); } }
   .beats { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; }
   .beat { padding: 22px 26px; --r-sticker: 22px; transition: opacity 0.5s var(--ease-out), scale 0.5s var(--ease-out), rotate 0.6s var(--ease-out), box-shadow 0.5s; }
   .beat p { margin: 8px 0 0; color: var(--ink-2); }
